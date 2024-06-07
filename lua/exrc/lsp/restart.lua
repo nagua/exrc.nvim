@@ -58,20 +58,20 @@ function Restart:_run()
         coroutine.yield()
     end
 
-    ---@type table<string, { client: vim.lsp.Client, buffers: integer[] }>
+    ---@type table<integer, { client: vim.lsp.Client, buffers: integer[] }>
     local to_reattach = {}
     local n_clients = 0
     local n_buffers = 0
 
     for _, client in ipairs(self:_get_clients()) do
         client.stop()
-        n_clients = n_clients + 1
         if vim.tbl_count(client.attached_buffers) > 0 then
-            to_reattach[client.config.name] = {
+            n_clients = n_clients + 1
+            to_reattach[client.id] = {
                 client = client,
                 buffers = vim.tbl_keys(client.attached_buffers),
             }
-            n_buffers = n_buffers + #to_reattach[client.config.name].buffers
+            n_buffers = n_buffers + #to_reattach[client.id].buffers
         end
     end
 
@@ -84,17 +84,17 @@ function Restart:_run()
     local wait_for = {}
 
     while next(to_reattach) do
-        for client_name, data in pairs(to_reattach) do
+        for id, data in pairs(to_reattach) do
             if data.client.is_stopped() then
                 -- launch this client for previous list of buffers
                 for _, buf in ipairs(data.buffers) do
                     if vim.api.nvim_buf_is_valid(buf) then
-                        require('lspconfig.configs')[client_name].launch(buf)
+                        require('lspconfig.configs')[data.client.name].launch(buf)
                         wait_for[buf] = wait_for[buf] or {}
-                        wait_for[buf][client_name] = true
+                        wait_for[buf][data.client.name] = true
                     end
                 end
-                to_reattach[client_name] = nil
+                to_reattach[id] = nil
             end
         end
         sleep(100)
