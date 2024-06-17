@@ -21,7 +21,8 @@ end
 ---@param opts {}
 ---@return T?
 function M.ui_select(items, opts)
-    local resume = M.coroutine_resume()
+    -- must be delayed in case vim.ui.select is the default synchronous version
+    local resume = vim.schedule_wrap(M.coroutine_resume())
     vim.ui.select(items, opts, resume)
     return coroutine.yield()
 end
