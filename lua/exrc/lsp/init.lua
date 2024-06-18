@@ -50,7 +50,6 @@ function M.on_new_config(config, root_dir)
     end
 end
 
-
 --- Call this as a method of exrc.Context to get correct exrc_path
 ---@param exrc_path string
 ---@param handlers table<string, exrc.lsp.OnNewConfig> maps client_name to handler (after root_dir/client matching)

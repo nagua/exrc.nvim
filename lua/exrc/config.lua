@@ -5,7 +5,11 @@ local function defaults()
     return {
         exrc_name = '.nvim.lua', -- Name of exrc files to use
         on_vim_enter = true, -- Load exrc from current directory on start
-        on_dir_changed = true, -- Automatically load exrc files on DirChanged autocmd
+        on_dir_changed = { -- Automatically load exrc files on DirChanged autocmd
+            enabled = true,
+            -- Wait until CursorHold and use vim.ui.select to confirm files to load, instead of loading unconditionally
+            use_ui_select = true,
+        },
         trust_on_write = true, -- Automatically trust when saving exrc file
         use_telescope = true, -- Use telescope instead of vim.ui.select for picking files (if available)
         min_log_level = vim.log.levels.DEBUG, -- Disable notifications below this level (TRACE=most logs)
@@ -66,12 +70,15 @@ local function warn_on_unknown_keys(conf)
     end
 end
 
-local function fix_compatibility(opts) end
+local function fix_compatibility(opts)
+    if type(opts.on_dir_changed) == 'boolean' then
+        opts.on_dir_changed = { enabled = opts.on_dir_changed }
+    end
+end
 
 function M.setup(opts)
-    warn_on_unknown_keys(opts)
-
     fix_compatibility(opts)
+    warn_on_unknown_keys(opts)
 
     local new_config = vim.tbl_deep_extend('force', {}, defaults(), opts or {})
     -- Do _not_ replace the table pointer with `config = ...` because this

@@ -244,8 +244,15 @@ function M.on_dir_changed()
     local event = vim.api.nvim_get_vvar('event')
     local cwd = vim.fn.fnamemodify(event.cwd, ':p')
     if (event.scope == 'global' or event.scope == 'tabpage') and not event.changed_window then
-        log.trace('exrc.on_dir_changed(%s)', cwd)
-        coroutine.wrap(M.load_from_dirs) { cwd }
+        log.trace('exrc.on_dir_changed(%s): %s', cwd, config.on_dir_changed.use_ui_select and 'ui' or 'no ui')
+        if config.on_dir_changed.use_ui_select then
+            coroutine.wrap(M.load_from_dirs) { cwd }
+        else
+            local path = utils.joinpath(cwd, config.exrc_name)
+            if vim.fn.filereadable(path) == 1 then
+                M.load(path)
+            end
+        end
     end
 end
 

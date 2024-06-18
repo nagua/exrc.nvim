@@ -85,7 +85,7 @@ function M.setup(opts)
         end
     end
 
-    if config.on_dir_changed then
+    if config.on_dir_changed.enabled then
         vim.api.nvim_create_autocmd('DirChanged', {
             group = group,
             desc = 'Load exrc files when changing directory',
