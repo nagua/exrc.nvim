@@ -68,16 +68,18 @@ function M.mark_loaded(exrc_path)
     }
 end
 
---- Load given exrc file
+--- Load given exrc file (internal)
 ---@param exrc_path string
-function M.load(exrc_path)
+---@return boolean ok
+---@return string? err
+local function load_exrc(exrc_path)
     log.trace('exrc.load(%s)', exrc_path)
     exrc_path = utils.clean_path(exrc_path)
 
     -- Ensure we trust the file before loading
     local data = vim.secure.read(exrc_path)
     if not data then
-        error(string.format('Could not read file "%s"', data))
+        return false, string.format('Could not read file "%s"', exrc_path)
     end
 
     M.unload(exrc_path)
@@ -90,9 +92,20 @@ function M.load(exrc_path)
 
     if not ok then
         log.error('Failed to load exrc "%s"', exrc_path)
-        error(result)
+        return false, result
     elseif not M.loaded.db[exrc_path] then -- if not called by Context:new
         M.mark_loaded(exrc_path)
+    end
+
+    return true
+end
+
+--- Load given exrc file
+---@param exrc_path string
+function M.load(exrc_path)
+    local ok, err = load_exrc(exrc_path)
+    if not ok then
+        error(err)
     end
 end
 
@@ -234,7 +247,10 @@ function M.on_vim_enter()
     local exists = vim.fn.filereadable(exrc) == 1
     log.trace('exrc.on_vim_enter(%s): %s', cwd, exists and 'found' or 'not found')
     if exists then
-        M.load(exrc) -- do not use ui
+        local ok, err = load_exrc(exrc) -- do not use ui
+        if not ok then
+            log.warn('Skipped untrusted exrc: %s', exrc)
+        end
     end
 end
 
